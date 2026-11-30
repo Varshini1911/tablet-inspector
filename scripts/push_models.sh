@@ -14,6 +14,11 @@ if ! command -v adb >/dev/null 2>&1; then
   exit 1
 fi
 
+# env.example.sh sets TABLET_MODELS to the parent models/ folder; accept both.
+if ! find "$SRC" -maxdepth 1 -name '*.pte' 2>/dev/null | grep -q . && [ -d "$SRC/llama32-1b" ]; then
+  SRC="$SRC/llama32-1b"
+fi
+
 PTE="$(find "$SRC" -maxdepth 1 -name '*.pte' | head -1 || true)"
 TOKENIZER=""
 for candidate in "$SRC/tokenizer.model" "$SRC/tokenizer.bin"; do

@@ -1,6 +1,7 @@
 package com.pharmavision.inspector.advisory
 
 import android.content.Context
+import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -44,6 +45,8 @@ class LlamaAdvisor(private val context: Context) {
             val pte = pteFile
             val tokenizer = tokenizerFile
             if (pte == null || tokenizer == null) {
+                Log.w(TAG, "Llama not installed: need *.pte + tokenizer.model in ${modelDir.absolutePath}; " +
+                    "found ${modelDir.listFiles()?.joinToString { it.name } ?: "no folder"}")
                 state = State.NotInstalled
                 return@withLock state
             }
@@ -59,8 +62,12 @@ class LlamaAdvisor(private val context: Context) {
                 )
                 loaded.load()
                 module = loaded
+                Log.i(TAG, "Llama loaded from ${pte.name} (${pte.length() / (1024 * 1024)} MB)")
                 State.Ready
             } catch (error: Throwable) {
+                // Typical causes: .pte exported with a newer ExecuTorch than the
+                // runtime AAR, a truncated adb push, or out-of-memory.
+                Log.e(TAG, "Llama load failed for ${pte.absolutePath}", error)
                 State.Failed(error.message ?: error.javaClass.simpleName)
             }
             state
@@ -86,6 +93,7 @@ class LlamaAdvisor(private val context: Context) {
                 }, false)
             }
         } catch (error: Throwable) {
+            Log.e(TAG, "Llama generation failed", error)
             return@withContext LlamaParseResult(
                 null,
                 listOf("<root>: generation failed: ${error.message}"),
@@ -98,6 +106,10 @@ class LlamaAdvisor(private val context: Context) {
         runCatching { module?.close() }
         module = null
         state = State.NotInstalled
+    }
+
+    private companion object {
+        const val TAG = "PharmaVision"
     }
 
     private fun prompt(summary: VisionSummary): String = buildString {

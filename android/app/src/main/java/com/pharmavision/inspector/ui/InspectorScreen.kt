@@ -103,6 +103,7 @@ fun InspectorScreen(viewModel: InspectorViewModel) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             StatusRow(state, onRetryLlama = viewModel::relabelLlama)
+            LlamaHint(state)
 
             Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Surface)) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -274,6 +275,20 @@ private fun StatusRow(state: InspectorUiState, onRetryLlama: () -> Unit) {
         Spacer(Modifier.weight(1f))
         StatusChip(Icons.Filled.CheckCircle, "${state.totalInspected}", Muted)
     }
+}
+
+/** Say why Llama is not running instead of only showing a chip colour. */
+@Composable
+private fun LlamaHint(state: InspectorUiState) {
+    val text: String? = when (val llama = state.llamaState) {
+        is LlamaAdvisor.State.Failed ->
+            "Llama failed to load: ${llama.message}. Tap the chip to retry; see adb logcat -s PharmaVision."
+        LlamaAdvisor.State.NotInstalled ->
+            "No Llama model found in ${state.llamaModelDir} (needs one .pte + tokenizer.model). " +
+                "Run scripts/push_models.sh, then tap the chip."
+        else -> null
+    }
+    if (text != null) Text(text, color = Muted, fontSize = 11.sp)
 }
 
 @Composable

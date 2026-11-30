@@ -3,6 +3,7 @@ package com.pharmavision.inspector.vision
 import android.graphics.Bitmap
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.sqrt
 
 /**
  * A square crop of the camera frame that is fed to the detector.
@@ -58,6 +59,11 @@ object PillRoi {
 
     private const val RADIUS_SMALL = 10
     private const val RADIUS_LARGE = 40
+
+    /** Background-colour fallback (close-ups, dark-on-light pills). */
+    private const val BG_MIN_DISTANCE = 30f
+    private const val BG_EDGE_CONTRAST = 20f
+    private const val BG_MAX_FRACTION = 0.85f
 
     private data class Blob(
         val label: Int,
@@ -123,10 +129,131 @@ object PillRoi {
             .sortedByDescending { it.area }
             .take(maxPills.coerceAtLeast(1))
 
-        if (plausible.isEmpty()) {
-            return listOf(fallbackCrop(source, zoom, minSide))
+        if (plausible.isNotEmpty()) {
+            return plausible.map { blob -> cropForBlob(source, labels, blob, minSide) }
         }
-        return plausible.map { blob -> cropForBlob(source, labels, blob, minSide) }
+
+        // Close-ups (pill fills >50% of the frame, so it *is* the median
+        // brightness) and pills darker than their background fail the
+        // local-contrast test above. Retry by colour distance from the frame
+        // border, which is background whenever the pill is fully in frame.
+        val bgLabels = IntArray(SEG * SEG) { -1 }
+        val fromBackground = backgroundContrastBlobs(pixels, lum, bgLabels)
+            .sortedByDescending { it.area }
+            .take(maxPills.coerceAtLeast(1))
+        if (fromBackground.isNotEmpty()) {
+            return fromBackground.map { blob -> cropForBlob(source, bgLabels, blob, minSide) }
+        }
+        return listOf(fallbackCrop(source, zoom, minSide))
+    }
+
+    /**
+     * Foreground = pixels whose RGB distance from the median border colour
+     * exceeds an Otsu threshold (at least [BG_MIN_DISTANCE]). A blob must also
+     * show a sharp colour step across its outline ([BG_EDGE_CONTRAST]), so
+     * lighting gradients and vignetting on an empty surface are not pills.
+     */
+    private fun backgroundContrastBlobs(
+        pixels: IntArray,
+        lum: FloatArray,
+        labels: IntArray,
+    ): List<Blob> {
+        val n = SEG * SEG
+        val r = FloatArray(n) { ((pixels[it] shr 16) and 0xFF).toFloat() }
+        val g = FloatArray(n) { ((pixels[it] shr 8) and 0xFF).toFloat() }
+        val b = FloatArray(n) { (pixels[it] and 0xFF).toFloat() }
+
+        val border = ArrayList<Int>(4 * SEG)
+        for (i in 0 until SEG) {
+            border += i
+            border += (SEG - 1) * SEG + i
+            border += i * SEG
+            border += i * SEG + SEG - 1
+        }
+        fun borderMedian(channel: FloatArray): Float {
+            val values = FloatArray(border.size) { channel[border[it]] }
+            values.sort()
+            return values[values.size / 2]
+        }
+        val bgR = borderMedian(r)
+        val bgG = borderMedian(g)
+        val bgB = borderMedian(b)
+
+        val distance = FloatArray(n) {
+            val dr = r[it] - bgR
+            val dg = g[it] - bgG
+            val db = b[it] - bgB
+            sqrt(dr * dr + dg * dg + db * db)
+        }
+        val threshold = max(otsu(distance), BG_MIN_DISTANCE)
+        val foreground = BooleanArray(n) { distance[it] > threshold }
+        close3x3(foreground)
+        fillHoles(foreground, SEG, SEG)
+        val opened = dilate(erode(foreground))
+        System.arraycopy(opened, 0, foreground, 0, n)
+
+        return segment(foreground, labels, lum).filter { blob ->
+            !blob.touchesBorder &&
+                blob.area.toFloat() / n in MIN_FRACTION..BG_MAX_FRACTION &&
+                blob.solidity >= 0.45f &&
+                blob.aspect in 0.25f..3.5f &&
+                edgeContrast(labels, blob.label, r, g, b) >= BG_EDGE_CONTRAST
+        }
+    }
+
+    /** RGB distance between a 2 px band just inside and just outside the blob. */
+    private fun edgeContrast(labels: IntArray, label: Int, r: FloatArray, g: FloatArray, b: FloatArray): Float {
+        val blob = BooleanArray(SEG * SEG) { labels[it] == label }
+        val eroded = erode(erode(blob))
+        val dilated = dilate(dilate(blob))
+        var inN = 0
+        var outN = 0
+        val inSum = FloatArray(3)
+        val outSum = FloatArray(3)
+        for (i in blob.indices) {
+            if (blob[i] && !eroded[i]) {
+                inN++; inSum[0] += r[i]; inSum[1] += g[i]; inSum[2] += b[i]
+            } else if (dilated[i] && !blob[i]) {
+                outN++; outSum[0] += r[i]; outSum[1] += g[i]; outSum[2] += b[i]
+            }
+        }
+        if (inN == 0 || outN == 0) return 0f
+        var sq = 0f
+        for (c in 0 until 3) {
+            val d = inSum[c] / inN - outSum[c] / outN
+            sq += d * d
+        }
+        return sqrt(sq)
+    }
+
+    /** Otsu threshold over [0, max] with 256 bins. */
+    private fun otsu(values: FloatArray): Float {
+        val hi = values.maxOrNull()?.takeIf { it > 0f } ?: return 0f
+        val bins = 256
+        val hist = IntArray(bins)
+        for (v in values) hist[((v / hi) * (bins - 1)).toInt().coerceIn(0, bins - 1)]++
+        val total = values.size.toDouble()
+        var sumAll = 0.0
+        for (i in 0 until bins) sumAll += i.toDouble() * hist[i]
+        var wB = 0.0
+        var sumB = 0.0
+        var best = -1.0
+        var t = 0
+        for (i in 0 until bins) {
+            wB += hist[i]
+            if (wB == 0.0) continue
+            val wF = total - wB
+            if (wF == 0.0) break
+            sumB += i.toDouble() * hist[i]
+            val mB = sumB / wB
+            val mF = (sumAll - sumB) / wF
+            val between = wB * wF * (mB - mF) * (mB - mF)
+            if (between > best) {
+                best = between
+                t = i
+            }
+        }
+        return (t + 0.5f) * hi / (bins - 1)
     }
 
     private fun segment(

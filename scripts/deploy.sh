@@ -63,6 +63,8 @@ adb shell pm grant "$PACKAGE" android.permission.CAMERA 2>/dev/null || \
 
 # Optional advisory model payload.
 MODELS="${TABLET_MODELS:-$HOME/tablet-data/models/llama32-1b}"
+# env.example.sh sets TABLET_MODELS to the parent models/ folder; accept both.
+if [ -d "$MODELS/llama32-1b" ]; then MODELS="$MODELS/llama32-1b"; fi
 if find "$MODELS" -maxdepth 1 -name '*.pte' | grep -q . 2>/dev/null; then
   TABLET_MODELS="$MODELS" "$ROOT/scripts/push_models.sh"
 else

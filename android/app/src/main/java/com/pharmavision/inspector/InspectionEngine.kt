@@ -124,11 +124,13 @@ class InspectionEngine(private val context: Context) {
                 regions = emptyList(),
                 recentDefectRate = log.defectRate(batchId),
             )
+            // Never "accept" a frame with no pill in it: nothing was inspected.
+            // "retake" is not an SOP verdict, is not logged, and renders grey.
             return@withContext InspectionResult(
                 summary = summary,
                 decision = Decision(
-                    verdict = "accept",
-                    proposed = "accept",
+                    verdict = NO_PILL_VERDICT,
+                    proposed = NO_PILL_VERDICT,
                     reason = "No pill detected — reposition the unit and capture again.",
                     nextSteps = listOf("Place one or more pills fully inside the frame."),
                     overrides = emptyList(),
@@ -310,6 +312,8 @@ class InspectionEngine(private val context: Context) {
         llama.close()
     }
 }
+
+const val NO_PILL_VERDICT = "retake"
 
 /**
  * Map a region from the 256x256 crop back into the 256-space of the full

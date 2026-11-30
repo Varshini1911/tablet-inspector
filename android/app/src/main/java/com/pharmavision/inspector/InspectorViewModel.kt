@@ -26,6 +26,7 @@ data class InspectorUiState(
     val exportPath: String? = null,
     val llamaState: LlamaAdvisor.State = LlamaAdvisor.State.NotInstalled,
     val modelInstalled: Boolean = false,
+    val llamaModelDir: String = "",
     val calibrating: Boolean = false,
     val calibCount: Int = 0,
     val calibTarget: Int = 10,
@@ -44,6 +45,7 @@ class InspectorViewModel(application: Application) : AndroidViewModel(applicatio
         _state.update {
             it.copy(
                 modelInstalled = engine.llama.isInstalled,
+                llamaModelDir = engine.llama.modelDir.absolutePath,
                 llamaState = if (engine.llama.isInstalled) LlamaAdvisor.State.Loading else LlamaAdvisor.State.NotInstalled,
             )
         }
@@ -68,12 +70,14 @@ class InspectorViewModel(application: Application) : AndroidViewModel(applicatio
                 val current = _state.value
                 val unitId = "%s-%04d".format(current.batchId, current.unitSeq)
                 val result = engine.inspect(bitmap, current.batchId, unitId)
+                // A "no pill" frame is not logged, so it must not consume a unit id.
+                val inspected = if (result.pillCount > 0) 1 else 0
                 _state.update {
                     it.copy(
                         busy = false,
                         lastResult = result,
-                        unitSeq = it.unitSeq + 1,
-                        totalInspected = it.totalInspected + 1,
+                        unitSeq = it.unitSeq + inspected,
+                        totalInspected = it.totalInspected + inspected,
                         llamaState = engine.llama.state,
                     )
                 }
