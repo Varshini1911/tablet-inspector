@@ -45,3 +45,6 @@ training/reports/run_*/
 training/reports/*.log
 pre_trained/
 training/pre_trained/
+# anomalib result images (derived from MVTec AD, non-commercial)
+/results/
+training/results/
