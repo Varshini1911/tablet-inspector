@@ -1,0 +1,17 @@
+{
+  "category": "pill",
+  "checkpoint": "data/models_adapted/efficientad_pill.ckpt",
+  "finalised_at": "2026-11-30T13:16:22.785635+00:00",
+  "onnx_export": {
+    "path": "data/exports_adapted/efficientad_pill.onnx",
+    "status": "ok"
+  },
+  "test_metrics": [
+    {
+      "image_AUROC": 0.8977086544036865,
+      "image_F1Score": 0.6822429895401001,
+      "pixel_AUROC": 0.8222155570983887,
+      "pixel_F1Score": 0.40650859475135803
+    }
+  ]
+}

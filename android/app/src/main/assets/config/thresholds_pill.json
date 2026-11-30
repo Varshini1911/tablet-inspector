@@ -1,0 +1,12 @@
+{
+  "calib_f1": 0.9293,
+  "calib_good_count": 53,
+  "category": "pill",
+  "good_score_max": 0.246017,
+  "good_score_p95": 0.176139,
+  "image_threshold": 0.300466,
+  "map_threshold": 0.37920605,
+  "onnx": "/home/varshini/Default Project/tablet-inspector/data/exports/efficientad_pill.onnx",
+  "synth_count": 53,
+  "synth_score_p50": 1.0
+}

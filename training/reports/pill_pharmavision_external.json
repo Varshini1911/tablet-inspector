@@ -1,0 +1,42 @@
+{
+  "calibration_split": "Val",
+  "category": "pill",
+  "counts": {
+    "defective": 100,
+    "normal": 100,
+    "total": 200
+  },
+  "dataset": "pharmavision",
+  "dataset_root": "/home/varshini/Default Project/tablet-inspector/data/external/pharmavision/PharmaVision",
+  "note": "The detector was trained on MVTec defect-free images only. PharmaVision contains several tablet products and a smartphone camera, so this is a domain-shift test, not an in-domain accuracy claim.",
+  "onnx": "/home/varshini/Default Project/tablet-inspector/data/exports/efficientad_pill.onnx",
+  "recalibrated": {
+    "accuracy": 0.5,
+    "calibration_auroc": 0.5,
+    "calibration_f1": 0.6667,
+    "f1": 0.6667,
+    "fn": 0,
+    "fp": 100,
+    "precision": 0.5,
+    "recall": 1.0,
+    "specificity": 0.0,
+    "test_image_auroc": 0.5,
+    "threshold": 1.0,
+    "tn": 0,
+    "tp": 100
+  },
+  "split": "Test",
+  "zeroshot": {
+    "accuracy": 0.5,
+    "f1": 0.6667,
+    "fn": 0,
+    "fp": 100,
+    "image_auroc": 0.5,
+    "precision": 0.5,
+    "recall": 1.0,
+    "specificity": 0.0,
+    "threshold": 0.300466,
+    "tn": 0,
+    "tp": 100
+  }
+}

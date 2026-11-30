@@ -1,0 +1,22 @@
+{
+  "accelerator": "gpu",
+  "category": "pill",
+  "checkpoint": "../data/models_ft/efficientad_pill.ckpt",
+  "epochs": 4,
+  "image_size": [
+    256,
+    256
+  ],
+  "onnx_export": {
+    "status": "skipped"
+  },
+  "test_metrics": [
+    {
+      "image_AUROC": 0.5,
+      "image_F1Score": 0.0,
+      "pixel_AUROC": 0.5,
+      "pixel_F1Score": 0.0
+    }
+  ],
+  "trained_at": "2026-11-29T14:00:46.953796+00:00"
+}

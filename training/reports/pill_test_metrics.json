@@ -1,0 +1,27 @@
+{
+  "category": "pill",
+  "confusion": {
+    "fn": 52,
+    "fp": 1,
+    "tp": 89
+  },
+  "counts": {
+    "defective": 141,
+    "good": 26,
+    "total": 167
+  },
+  "f1_at_threshold": 0.7706,
+  "image_auroc": 0.9111,
+  "image_threshold": 0.300466,
+  "onnx": "/home/varshini/Default Project/tablet-inspector/data/exports/efficientad_pill.onnx",
+  "per_defect_recall": {
+    "color": 0.72,
+    "combined": 0.882,
+    "contamination": 0.429,
+    "crack": 0.731,
+    "faulty_imprint": 0.368,
+    "pill_type": 1.0,
+    "scratch": 0.5
+  },
+  "pixel_auroc": 0.8273
+}
