@@ -1,3 +1,4 @@
+
 # On-Device Tablet and Capsule Inspection Assistant
 
 Offline Android app (Samsung Galaxy S26 Ultra) that inspects tablets and
@@ -43,3 +44,6 @@ installs the APK, grants `CAMERA`, pushes the Llama payload when
 The APK requests only `CAMERA`; there is no `INTERNET` permission. Until the
 `.pte` and tokenizer are pushed the app runs in deterministic template mode.
 See `docs/ANDROID_APP.md` and `DELIVERY_SUMMARY.md` for details.
+=======
+# tablet-inspector
+
