@@ -1,49 +1,76 @@
+# PharmaVision Inspector
 
-# On-Device Tablet and Capsule Inspection Assistant
+Offline Android app that inspects pharmaceutical tablets for defects and advises the operator using **Llama 3.2 1B on ExecuTorch**.
 
-Offline Android app (Samsung Galaxy S26 Ultra) that inspects tablets and
-capsules for surface defects, scores severity, and advises the operator with
-Llama 3.2 1B running on ExecuTorch.
+Built for the **Bharat AI-SoC Challenge 2026–27**, PS5: Real-time Industrial Defect Detection & Quality-Control Assistant.
 
-## Two separate pipelines
-| Pipeline | Runtime | Job |
-| --- | --- | --- |
-| Vision | ONNX Runtime | EfficientAD-S anomaly heatmap, defect regions, severity |
-| Advisory | ExecuTorch (XNNPACK, Arm CPU) | Llama 3.2 1B Instruct recommendation and explanation |
+## What it does
 
-Vision output reaches Llama only as JSON (see `advisory/summary_schema.json`).
-Guardrails (`advisory/sop_rules.json`) always override Llama.
+- Finds each tablet in the camera frame
+- Detects defects and shows where they are with a heatmap
+- Names the defect type and grades its severity
+- Gives a verdict with next steps: accept / rework / quarantine / reject
+- Logs every result to SQLite, with CSV export
+- Runs fully on the phone, with no internet permission
 
-## Folders
-- `training/`   anomalib training, threshold calibration, evaluation
-- `export/`     ONNX export of the detector, notes for the Llama .pte
-- `advisory/`   prompt, JSON schemas, SOP rules, guardrail code
-- `android/`    Kotlin app (CameraX, ONNX Runtime, ExecuTorch, SQLite)
-- `benchmarks/` latency, RAM and temperature results
-- `docs/`       report material and diagrams
-- `scripts/`    helper scripts
+## How it works
 
-Datasets and model files live OUTSIDE this folder (default `~/tablet-data`).
-Paths are read from environment variables, see `scripts/env.example.sh`.
+```
+Camera → Tablet segmentation
+       → Vision (ONNX Runtime): EfficientAD-S + MobileNetV3 → score, defect type, severity
+       → Advisory (ExecuTorch): Llama 3.2 1B → verdict proposal
+       → SOP rules → final verdict → SQLite log
+```
 
-## Build and deploy
+Llama only suggests a verdict. Its output is checked against a JSON schema, and fixed SOP rules always decide the final verdict. For example, a critical defect is always rejected. If Llama isn't available, a template advisor is used instead.
+
+## Tech stack
+
+| Part | Technology |
+| --- | --- |
+| Device | Arm64 Android phone (Samsung Galaxy S26 Ultra) |
+| App | Kotlin, Jetpack Compose, CameraX |
+| Vision | EfficientAD-S, MobileNetV3-Small, ONNX Runtime |
+| Advisory | Llama 3.2 1B INT4, ExecuTorch (XNNPACK) |
+| Training | Python, anomalib, PyTorch |
+
+## Results (MVTec AD pill)
+
+| Metric | Value |
+| --- | --- |
+| Image AUROC | 0.898 |
+| Pixel AUROC | 0.822 |
+| Defect-type accuracy (5-fold CV) | 84.6 % |
+
+## Quick start
 
 ```bash
 export ANDROID_HOME="$HOME/tablet-data/android-sdk"
-export PATH="$ANDROID_HOME/platform-tools:$PATH"
-
-./scripts/build_android.sh                     # assembleDebug
-./scripts/deploy.sh                            # install + grant + push + launch
-adb shell am start -n com.pharmavision.inspector/.MainActivity
+./scripts/build_android.sh
+TABLET_MODELS="$HOME/tablet-data/models/llama32-1b" ./scripts/deploy.sh
 ```
 
-`scripts/deploy.sh` requires the tablet to be connected and authorised; it
-installs the APK, grants `CAMERA`, pushes the Llama payload when
-`TABLET_MODELS` points at it, and starts the app.
+Then in the app:
+1. Tap **Calibrate on good units** and capture about 10 good tablets.
+2. Tap **Capture & Inspect**.
 
-The APK requests only `CAMERA`; there is no `INTERNET` permission. Until the
-`.pte` and tokenizer are pushed the app runs in deterministic template mode.
-See `docs/ANDROID_APP.md` and `DELIVERY_SUMMARY.md` for details.
-=======
-# tablet-inspector
+## Folders
 
+| Folder | Contents |
+| --- | --- |
+| `android/` | Android app |
+| `training/` | Model training and evaluation |
+| `advisory/` | Prompt, schemas, SOP rules |
+| `export/` | Model export |
+| `docs/` | Technical report and documentation |
+| `scripts/` | Build and deploy scripts |
+
+## Limitations
+
+- Needs fixed lighting and on-device calibration
+- Only tablets are supported for now; capsule support is planned
+
+
+| ______ | Faculty Mentor |
+
+Datasets: MVTec AD (CC BY-NC-SA 4.0), PharmaVision (CC BY 4.0). For research use only.
