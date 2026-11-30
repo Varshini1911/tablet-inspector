@@ -1,0 +1,18 @@
+# data and models never go in the repo
+data/
+models/
+*.pte
+*.onnx
+*.ckpt
+*.pth
+*.gguf
+*.zip
+__pycache__/
+.venv/
+*.pyc
+android/build/
+android/.gradle/
+local.properties
+.env*
+# Android build intermediates (generated at runtime, not source)
+android/app/build/intermediates/

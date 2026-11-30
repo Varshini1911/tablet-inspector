@@ -1,0 +1,17 @@
+{
+  "note": "PLACEHOLDER VALUES. Calibrate on held-out good and defective images before use.",
+  "severity": {
+    "minor_max_area_ratio": 0.005,
+    "major_max_area_ratio": 0.02,
+    "critical_min_anomaly_score": 0.9
+  },
+  "overrides": [
+    { "id": "R1", "when": "severity == critical", "force_verdict": "reject",
+      "reason": "Critical defect: unit cannot ship." },
+    { "id": "R2", "when": "severity == major", "min_verdict": "quarantine",
+      "reason": "Major defect: unit must be held for review." },
+    { "id": "R3", "when": "recent_defect_rate > 0.05", "min_verdict": "quarantine",
+      "reason": "Batch defect rate above limit." }
+  ],
+  "verdict_order": ["accept", "rework", "quarantine", "reject"]
+}

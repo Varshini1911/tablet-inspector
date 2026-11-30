@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Vision summary sent to the advisory pipeline",
+  "type": "object",
+  "required": ["batch_id", "unit_id", "anomaly_score", "severity", "defect_regions"],
+  "properties": {
+    "batch_id": { "type": "string" },
+    "unit_id": { "type": "string" },
+    "product": { "type": "string" },
+    "anomaly_score": { "type": "number", "minimum": 0 },
+    "severity": { "enum": ["none", "minor", "major", "critical"] },
+    "defect_regions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["x", "y", "w", "h", "area_ratio", "score"],
+        "properties": {
+          "x": { "type": "number" },
+          "y": { "type": "number" },
+          "w": { "type": "number" },
+          "h": { "type": "number" },
+          "area_ratio": { "type": "number", "minimum": 0, "maximum": 1 },
+          "score": { "type": "number", "minimum": 0 }
+        }
+      }
+    },
+    "recent_defect_rate": { "type": "number", "minimum": 0, "maximum": 1 }
+  }
+}

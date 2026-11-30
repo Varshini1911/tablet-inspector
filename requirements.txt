@@ -1,0 +1,8 @@
+anomalib
+onnx
+onnxruntime
+opencv-python
+numpy
+jsonschema
+scikit-learn
+pandas
