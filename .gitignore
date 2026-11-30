@@ -33,3 +33,10 @@ capsule/
 
 # Android generated build output
 android/app/build/
+
+# MVTec AD non-commercial datasets
+results/EfficientAd/MVTecAD/pill/
+results/EfficientAd/MVTecAD/capsule/
+
+# Android generated build output
+android/app/build/
