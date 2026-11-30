@@ -1,1 +1,4 @@
 *.m linguist-detectable=false
+*.m linguist-detectable=false
+*.mlx linguist-detectable=false
+*.mat linguist-detectable=false
