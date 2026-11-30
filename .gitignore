@@ -16,3 +16,8 @@ local.properties
 .env*
 # Android build intermediates (generated at runtime, not source)
 android/app/build/intermediates/
+# Excluded external MATLAB project
+pillQC-main/
+*.m
+*.mlx
+*.mat
