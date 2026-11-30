@@ -26,3 +26,10 @@ pillQC-main/
 /capsule/
 # Android build output
 android/app/build/
+
+# MVTec datasets (non-commercial licence)
+pill/
+capsule/
+
+# Android generated build output
+android/app/build/
