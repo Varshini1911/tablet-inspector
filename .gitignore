@@ -40,3 +40,8 @@ results/EfficientAd/MVTecAD/capsule/
 
 # Android generated build output
 android/app/build/
+# Training run outputs (checkpoints, logs, downloaded teacher weights)
+training/reports/run_*/
+training/reports/*.log
+pre_trained/
+training/pre_trained/
