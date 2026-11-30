@@ -21,3 +21,8 @@ pillQC-main/
 *.m
 *.mlx
 *.mat
+# MVTec AD datasets (non-commercial licence) must never be committed (AGENTS.md rule 5)
+/pill/
+/capsule/
+# Android build output
+android/app/build/
