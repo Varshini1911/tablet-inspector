@@ -71,6 +71,4 @@ Then in the app:
 - Only tablets are supported for now; capsule support is planned
 
 
-| ______ | Faculty Mentor |
-
 Datasets: MVTec AD (CC BY-NC-SA 4.0), PharmaVision (CC BY 4.0). For research use only.
